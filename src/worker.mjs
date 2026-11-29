@@ -1,3 +1,4 @@
+import {proxySceneReview} from './scene-review-proxy.mjs';
 import family from './family.mjs';
 import {uploadRecording} from './voices-route.mjs';
 import {journeyFilm} from './journey-films.mjs';
@@ -247,6 +248,8 @@ function secure(response){
 const worker = {
   async fetch(request,env,ctx){
     try{
+      const scene=proxySceneReview(request);
+      if(scene)return await scene;
       const url=new URL(request.url),path=url.pathname;
       if(path===CUTOUT_MODEL_PATH&&['GET','HEAD'].includes(request.method))return await cutoutModelResponse(request);
       if(!env.FAMILY_STATE)throw new HttpError(503,'צריך להשלים את הגדרת השמירה באתר.');
