@@ -43,15 +43,15 @@ test('registration explains existing-address management and offers a separate ma
   }
 });
 
-test('confirmed subscriber count is visible in both languages and follows confirmation and removal',async()=>{
+test('displayed subscriber count includes the fixed offset in both languages and follows confirmation and removal',async()=>{
   for(const english of [false,true]){
     const token='c'.repeat(64),f=await fixture({english,hash:'#updates/confirm/'+token,respond:action=>action==='confirm'?{token,email:'owner@example.net',preferences:all(),language:english?'en-US':'he',revision:'r',subscriberCount:1}:{saved:true,unsubscribed:true,subscriberCount:0}});
-    assert.match(f.html,english?/Subscribed to updates: <strong>0<\/strong>/:/נרשמו לעדכונים: <strong>0<\/strong>/);
+    assert.match(f.html,english?/Subscribed to updates: <strong>7<\/strong>/:/נרשמו לעדכונים: <strong>7<\/strong>/);
     assert.ok(!f.html.includes('updates-intro'));
     await f.click('[data-updates-action]',{dataset:{updatesAction:'confirm'}});
-    assert.match(f.html,english?/Subscribed to updates: <strong>1<\/strong>/:/נרשמו לעדכונים: <strong>1<\/strong>/);
+    assert.match(f.html,english?/Subscribed to updates: <strong>8<\/strong>/:/נרשמו לעדכונים: <strong>8<\/strong>/);
     await f.click('[data-updates-unsubscribe]');await f.click('[data-updates-action]',{dataset:{updatesAction:'unsubscribe'}});
-    assert.match(f.html,english?/Subscribed to updates: <strong>0<\/strong>/:/נרשמו לעדכונים: <strong>0<\/strong>/);
+    assert.match(f.html,english?/Subscribed to updates: <strong>7<\/strong>/:/נרשמו לעדכונים: <strong>7<\/strong>/);
   }
 });
 

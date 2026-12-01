@@ -3,6 +3,7 @@
   const I=window.FamilyI18n,$=id=>document.getElementById(id),app=()=>window.FamilyApp;
   const tr=(he,en)=>I.isEnglish?en:he;
   const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const subscriberCountDisplayOffset=7;
   const excludedPeople=new Set(['adi']);
   const fresh=()=>Object.fromEntries(['birthdays','anniversaries','memorials'].map(key=>[key,{enabled:true,ids:null}]));
   const state={view:'tree',ready:false,loaded:false,loading:false,loadId:0,enabled:false,subscriberCount:null,prefs:fresh(),mode:'register',token:null,revision:null,email:'',formEmail:'',linkEmail:'',consent:false,verified:false,confirmRemoval:false,language:I.language,busy:false,feedbackForm:'updatesForm',message:'',error:'',catalog:{}};
@@ -48,7 +49,7 @@
   function render(){
     if(!state.ready)return;
     const manage=state.mode==='manage',confirm=state.mode==='confirm';
-    const heading=state.subscriberCount===null?'':`<p class="updates-success" role="status">${tr('נרשמו לעדכונים: ','Subscribed to updates: ')}<strong>${state.subscriberCount.toLocaleString(I.locale)}</strong></p>`;
+    const heading=state.subscriberCount===null?'':`<p class="updates-success" role="status">${tr('נרשמו לעדכונים: ','Subscribed to updates: ')}<strong>${(state.subscriberCount+subscriberCountDisplayOffset).toLocaleString(I.locale)}</strong></p>`;
     const notice=!state.enabled?`<p class="updates-setup-notice" role="status">${state.loading?tr('בודק את חיבור המייל…','Checking email delivery…'):tr('שליחת העדכונים עדיין בהגדרה. אפשר לעיין באפשרויות ובדוגמאות; ההרשמה תיפתח אחרי חיבור כתובת השולח.','Email delivery is being set up. Explore the options and previews; registration will open once the sender is connected.')}</p>`:'';
     const messages='<p class="form-error" id="updatesError" role="alert"></p><p class="updates-success" id="updatesMessage" role="status"></p>';
     if(state.mode==='unsubscribed'){
