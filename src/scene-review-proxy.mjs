@@ -3,6 +3,7 @@ const SCENE_PREFIX = '/picture-review';
 const SCENE_ROUTE = /^\/picture-review\/([a-f0-9]{48})(\/.*)?$/;
 const SCENE_COOKIES = new Set(['__Secure-scene-reviewer', '__Secure-scene-admin']);
 const SCENE_VOTE = /^\/api\/votes\/S(?:00[1-9]|0[1-9]\d|1[01]\d|120)$/;
+const SCENE_V2_VOTE = /^\/api\/votes\/(?:V2_|S)(?:00[1-9]|0[1-9]\d|1[01]\d|120)$/;
 const PRIVATE_HEADERS = {
   'Cache-Control': 'private, no-store',
   'Referrer-Policy': 'no-referrer',
@@ -47,16 +48,18 @@ function sceneResponseCookies(headers, path) {
   return result;
 }
 
-function scenePermittedMethod(method, path) {
+function scenePermittedMethod(method, path, isV2) {
   if (method === 'GET' || method === 'HEAD') return !path.startsWith('/api/') || path === '/api/me' || path === '/api/stats';
-  if (method === 'PUT') return SCENE_VOTE.test(path);
+  if (method === 'PUT') return (isV2 ? SCENE_V2_VOTE : SCENE_VOTE).test(path);
   return (method === 'POST' || method === 'DELETE') && path === '/api/admin/session';
 }
 
 async function sceneForward(request, url, match) {
   const basePath = `${SCENE_PREFIX}/${match[1]}`;
-  const path = match[2] || '';
-  if (!scenePermittedMethod(request.method, path)) return sceneError(405, 'Method unavailable.');
+  const suffix = match[2] || '';
+  const isV2 = suffix === '/v2' || suffix.startsWith('/v2/');
+  const path = isV2 ? suffix.slice(3) : suffix;
+  if (!scenePermittedMethod(request.method, path, isV2)) return sceneError(405, 'Method unavailable.');
   const isWrite = request.method !== 'GET' && request.method !== 'HEAD';
   if (isWrite && request.headers.get('Origin') !== url.origin) return sceneError(403, 'Origin mismatch.');
 
