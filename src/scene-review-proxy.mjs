@@ -6,7 +6,8 @@ const SCENE_VOTE = /^\/api\/votes\/S(?:00[1-9]|0[1-9]\d|1[01]\d|120)$/;
 const SCENE_V2_VOTE = /^\/api\/votes\/(?:V2_|S)(?:00[1-9]|0[1-9]\d|1[01]\d|120)$/;
 const SCENE_V3_VOTE = /^\/api\/votes\/V3_(?:00[1-9]|0[1-9]\d|1[01]\d|120)$/;
 const SCENE_V4_VOTE = /^\/api\/votes\/V4_(?:00[1-9]|0[1-9]\d|1[01]\d|120)$/;
-const SCENE_VOTES_BY_COLLECTION = { v2: SCENE_V2_VOTE, v3: SCENE_V3_VOTE, v4: SCENE_V4_VOTE };
+const SCENE_V5_VOTE = /^\/api\/votes\/V5_(?:00[1-9]|0[1-9]\d|1[01]\d|120)$/;
+const SCENE_VOTES_BY_COLLECTION = { v2: SCENE_V2_VOTE, v3: SCENE_V3_VOTE, v4: SCENE_V4_VOTE, v5: SCENE_V5_VOTE };
 const PRIVATE_HEADERS = {
   'Cache-Control': 'private, no-store',
   'Referrer-Policy': 'no-referrer',
@@ -60,7 +61,7 @@ function scenePermittedMethod(method, path, collection) {
 async function sceneForward(request, url, match) {
   const basePath = `${SCENE_PREFIX}/${match[1]}`;
   const suffix = match[2] || '';
-  const collection = /^\/(v[234])(?:\/|$)/.exec(suffix)?.[1];
+  const collection = /^\/(v[2345])(?:\/|$)/.exec(suffix)?.[1];
   const path = collection ? suffix.slice(collection.length + 1) : suffix;
   if (!scenePermittedMethod(request.method, path, collection)) return sceneError(405, 'Method unavailable.');
   const isWrite = request.method !== 'GET' && request.method !== 'HEAD';
