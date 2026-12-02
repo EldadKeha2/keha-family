@@ -514,7 +514,7 @@
       if(c.showRegions&&!c.adapter&&c.faces.some(face=>face.person&&profileFor(face))){
         regionHelp=desktopResize()
           ?tr(' · לחצו על פנים לפתיחת הפרופיל, או על העיפרון לעריכת התיוג.',' · Click a face to open the profile, or the pencil to edit the tag.')
-          :tr(' · לחצו על פנים לפתיחת הפרופיל. לחיצה ארוכה פותחת את עריכת התיוג.',' · Tap a face to open the profile. Touch and hold to edit the tag.');
+          :tr(' · געו בפנים להצגת התווית, בשם לפתיחת הפרופיל ובעיפרון לעריכת התיוג.',' · Tap a face to show its label, the name to open the profile, or the pencil to edit the tag.');
       }
       c.regionsNote.textContent=!c.showRegions?'':count?(count===1?tr('אזור מתויג אחד','1 tagged area'):count+tr(' אזורים מתויגים',' tagged areas'))+regionHelp:tr('אין עדיין אזורים מתויגים בתמונה.','There are no tagged areas in this photo yet.');
     }
@@ -528,7 +528,7 @@
       }else delete button.dataset.taggedLabel;
       if(c.showRegions&&face.person)button.classList.add('face-tagged-region');
       const opensProfile=face.person&&!c.adapter&&profileFor(face);
-      const actionLabel=opensProfile?profileLabel(face):face.person?(c.showRegions?tr('עריכת התיוג של ','Edit tag for '):tr('פנים בתמונה: ','Face in photo: '))+photoName(face):tr('תיוג הפנים האלה','Tag this face');
+      const actionLabel=opensProfile?(touchMode()?tr('הצגת תווית של ','Show tag for ')+photoName(face):profileLabel(face)):face.person?(c.showRegions?tr('עריכת התיוג של ','Edit tag for '):tr('פנים בתמונה: ','Face in photo: '))+photoName(face):tr('תיוג הפנים האלה','Tag this face');
       button.setAttribute('aria-label',actionLabel);button.title=c.showRegions&&face.person?actionLabel:'';
       Object.assign(button.style,{left:face.rect.x*100+'%',top:face.rect.y*100+'%',width:face.rect.width*100+'%',height:face.rect.height*100+'%'});
       if(!existing){
@@ -645,7 +645,8 @@
     const panel=document.createElement('div');panel.className='face-popover face-picker';panel.style.touchAction='pan-y pinch-zoom';panel.setAttribute('role','dialog');panel.setAttribute('aria-label',tr('תיוג פנים בתמונה','Tag a face in the photo'));panel.dir=I.isEnglish?'ltr':'rtl';
     panel.innerHTML=`<header><strong>${tr('מי בתמונה?','Who is this?')}</strong><button type="button" data-face-close aria-label="${tr('סגירה','Close')}">×</button></header>${face.person?`<p class="face-current-name" dir="auto">${safe(photoName(face))}</p>`:''}<label class="visually-hidden" for="facePersonSearch">${tr('חיפוש או הוספת שם','Search or add a name')}</label><input id="facePersonSearch" type="search" role="combobox" aria-expanded="true" enterkeyhint="done" autocomplete="off" maxlength="120" placeholder="${tr('חפשו או הוסיפו שם…','Search or add a name…')}" aria-controls="facePersonResults" aria-autocomplete="list"><div id="facePersonResults" class="face-person-results" data-face-results role="listbox" aria-label="${tr('שמות לתיוג הפנים','Names for this face')}"></div><p class="face-save-status" data-face-status role="status"></p><div class="face-picker-actions">${face.person?`<button type="button" data-face-remove>${tr('הסרת התיוג הזה','Remove this tag')}</button>`:`<button type="button" data-face-ignore>${tr('התעלמות מהזיהוי הזה','Ignore this detection')}</button>`}</div>`;
     const nextButton=c.nextFaceButton=document.createElement('button');nextButton.type='button';nextButton.className='face-next-button';nextButton.setAttribute('data-face-next','');nextButton.textContent=tr('לפרצוף הבא','Next face');nextButton.setAttribute('aria-label',tr('לפרצוף הבא באותה תמונה','Next face in this photo'));
-    nextButton.disabled=!c.faces.some(candidate=>!sameTabFace(c,candidate,face));const actions=panel.querySelector('.face-picker-actions');actions.insertBefore(nextButton,actions.firstChild);
+    nextButton.disabled=!c.faces.some(candidate=>!sameTabFace(c,candidate,face));const actions=panel.querySelector('.face-picker-actions');if(touchMode())panel.querySelector('[data-face-close]').before(nextButton);
+    else actions.insertBefore(nextButton,actions.firstChild);
     // Keep the phone keyboard open until the next face's search takes focus.
     nextButton.addEventListener('pointerdown',event=>event.preventDefault());nextButton.addEventListener('click',()=>moveNextPickerFace(c,panel));
     if(desktopResize()){
@@ -800,7 +801,12 @@
       if(c.skipClick){c.skipClick=false;return;}
       if(c.scrollStart&&c.scroller&&(Math.abs(c.scroller.scrollLeft-c.scrollStart.x)>5||Math.abs(c.scroller.scrollTop-c.scrollStart.y)>5)){c.scrollStart=null;return;}c.scrollStart=null;
       const known=faceAt(c,event),profile=known?.person&&!c.adapter&&profileFor(known);
-      if(profile){event.preventDefault();visitProfile(c,known,profile);return;}
+      if(profile){
+        event.preventDefault();
+        if(touchMode(event)){rememberTabFace(c,known);showLabel(c,known,true);}
+        else visitProfile(c,known,profile);
+        return;
+      }
       const region=c.showRegions?event.target.closest('.face-tagged-region'):null;
       if(region){const face=c.faces.find(face=>face.id===region.dataset.faceId&&face.person);if(face){event.preventDefault();if(touchMode(event)&&event.detail!==0)showLabel(c,face,true);else openPicker(c,face);}return;}
       const keyboard=event.detail===0&&event.target.matches('.face-hit'),p=known||keyboard?null:point(c,event);if(!known&&!p)return;
