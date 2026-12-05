@@ -1,5 +1,8 @@
 // Authored interface strings only. User content is never translated.
 window.FAMILY_TRANSLATIONS={
+  "תגיות נוספות":"More labels",
+  "חיפוש תגית":"Search labels",
+  "חיפוש תגית…":"Search labels…",
   "משחקים תימנים ונהנים":"Yemeni Games and Fun",
   "תימנירקס ותפוס תג׳חנון":"Yemeanite Rex and Catch the Jachnun",
   "העץ של סבא שלמה":"Grandpa Shlomo’s family tree",

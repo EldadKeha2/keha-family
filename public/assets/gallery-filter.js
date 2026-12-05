@@ -3,7 +3,7 @@ import {photoLabelOptions,photoLabelName,loadPhotoLabelCatalog} from './photo-la
 const I=window.FamilyI18n,$=id=>document.getElementById(id),tr=(he,en)=>I.isEnglish?en:he;
 const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normalize=value=>String(value||'').normalize('NFKD').replace(/[\u0591-\u05c7'"׳״]/g,'').toLowerCase();
-const state={open:false,people:new Set(),families:new Set(),labels:new Set(),resultsReady:false};
+const state={open:false,moreLabels:false,people:new Set(),families:new Set(),labels:new Set(),resultsReady:false};
 let roster=[],ready=false;
 function status(message='',error=false){const host=$('gallerySelectionStatus');if(!host)return;host.textContent=message;host.hidden=!message;host.classList.toggle('is-error',error);}
 function clearSelection(){window.FamilyMediaSelection?.clearScope('gallery');status();render();}
@@ -24,8 +24,15 @@ function fillPeople(){
   checkboxes($('galleryPersonFilter'),people,state.people,'person');
 }
 function apply(){clearSelection();window.FamilyPortal.refineGallery(criteria());}
-function fillLabels(){checkboxes($('galleryLabelFilter'),photoLabelOptions([...state.labels]).map(label=>({id:label.id,label:photoLabelName(label,I.isEnglish)})),state.labels,'label');}
-function clearCriteria(){state.people.clear();state.families.clear();state.labels.clear();if(ready){$('galleryPersonSearch').value='';fillPeople();fillFamilies();fillLabels();}}
+function fillLabels(){
+  const options=photoLabelOptions([...state.labels]),custom=options.filter(label=>label.id.startsWith('custom:')),query=normalize($('galleryLabelSearch').value).trim();
+  const items=labels=>labels.map(label=>({id:label.id,label:photoLabelName(label,I.isEnglish)}));
+  checkboxes($('galleryLabelFilter'),items(options.filter(label=>!label.id.startsWith('custom:'))),state.labels,'label');
+  checkboxes($('galleryMoreLabelFilter'),items(custom.filter(label=>!query||normalize(photoLabelName(label,I.isEnglish)).includes(query)).sort((a,b)=>photoLabelName(a,I.isEnglish).localeCompare(photoLabelName(b,I.isEnglish),I.locale))),state.labels,'label');
+  $('galleryMoreLabelsToggle').textContent=tr('תגיות נוספות','More labels')+(custom.length?' ('+custom.length+')':'');
+  $('galleryMoreLabelsToggle').setAttribute('aria-expanded',String(state.moreLabels));$('galleryMoreLabels').hidden=!state.moreLabels;
+}
+function clearCriteria(){state.people.clear();state.families.clear();state.labels.clear();state.moreLabels=false;if(ready){$('galleryPersonSearch').value='';$('galleryLabelSearch').value='';fillPeople();fillFamilies();fillLabels();}}
 function reset(){state.open=false;for(const id of ['galleryPeopleChoices','galleryFamily2Choices','galleryFamily3Choices','galleryFamily4Choices','galleryLabelChoices'])$(id).open=false;clearCriteria();clearSelection();}
 function category(filter){if(filter!=='all')reset();render();}
 function render(){
@@ -70,6 +77,9 @@ function init(){
   });
   window.FamilyPeopleRoster.subscribe(people=>{roster=people.filter(person=>!person.placeholder);if(ready&&state.open)fillPeople();});
   $('galleryPersonSearch').addEventListener('input',fillPeople);
+  $('galleryLabelSearch').placeholder=tr('חיפוש תגית…','Search labels…');$('galleryLabelSearchLabel').textContent=tr('חיפוש תגית','Search labels');
+  $('galleryLabelSearch').addEventListener('input',fillLabels);
+  $('galleryMoreLabelsToggle').addEventListener('click',()=>{state.moreLabels=!state.moreLabels;fillLabels();if(state.moreLabels)$('galleryLabelSearch').focus();});
   window.addEventListener('family-photo-label-catalog',()=>{if(ready)fillLabels();});
   $('galleryFilterPanel').addEventListener('change',event=>{
     const input=event.target;

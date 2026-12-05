@@ -29,7 +29,13 @@
 .gallery-choice-count{flex:0 0 auto;color:#586d45;font-variant-numeric:tabular-nums}
 .gallery-choice-count:empty{display:none}
 .gallery-filter-options{padding:7px}
-.gallery-person-field input[type=search]{width:100%;min-width:0;min-height:42px;box-sizing:border-box;border:1px solid #cfc6ae;border-radius:6px;padding:7px 9px;background:#fffdf7;color:#4c583e;font:inherit;margin-bottom:7px}
+.gallery-person-field input[type=search],.gallery-label-field input[type=search]{width:100%;min-width:0;min-height:42px;box-sizing:border-box;border:1px solid #cfc6ae;border-radius:6px;padding:7px 9px;background:#fffdf7;color:#4c583e;font:inherit;margin-bottom:7px}
+.gallery-more-labels-toggle{display:block;width:100%;min-height:42px;margin-top:7px;padding:7px;border:1px solid #cfc6ae;border-radius:6px;background:#f7f5eb;color:inherit;text-align:start;font:inherit;cursor:pointer}
+.gallery-more-labels-toggle[aria-expanded=true]{background:#e8efdc}
+.gallery-more-labels-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.gallery-more-labels{padding-top:10px}
+.gallery-more-labels[hidden]{display:none}
+.gallery-label-search-label{display:block;margin-bottom:5px;font:inherit}
 .gallery-person-field .visually-hidden{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
 .gallery-checkbox-list{max-height:267px;overflow:auto;scrollbar-gutter:stable;box-sizing:border-box}
 .gallery-person-field .gallery-checkbox-list{max-height:218px}

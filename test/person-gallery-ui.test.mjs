@@ -59,6 +59,20 @@ test('personal filter choices stay in their own album and clear a stale selectio
  const label=panel.querySelector('input[data-person-refine="labels"][value="holidays"]');assert.ok(label);label.checked=true;f.change(label);await flush();f.paint();
  assert.equal(f.window.FamilyMediaSelection.ids().length,0);assert.ok(f.requests.at(-1).includes('photosLabels=holidays'));assert.ok(!f.requests.at(-1).includes('videosLabels=holidays'));assert.match(root.querySelector('#personAlbum-photos .person-album-empty').textContent,/בסינון/);
 });
+for(const english of [false,true])test('personal album labels use separate searchable additional choices and preserve them after filtering '+english,async()=>{
+ const basmat=labels.photoLabelFromName('בשמת 88'),floral=labels.photoLabelFromName('אלבום פרחוני קהא');labels.rememberPhotoLabels([basmat,floral]);
+ const f=await fixture(english),root=f.root;
+ root.querySelector('[data-person-filter-toggle="photos"]').click();await flush();f.paint();
+ const panel=()=>root.querySelector('[data-person-filter-panel="photos"]'),extra=()=>panel().querySelector('.gallery-more-labels');
+ assert.equal(extra().hidden,true);assert.doesNotMatch(panel().querySelector('[id$="-galleryLabelFilter"]').textContent,/בשמת|פרחוני/);
+ const more=panel().querySelector('[data-person-more-labels]');assert.equal(more.getAttribute('aria-controls'),extra().id);more.click();assert.equal(extra().hidden,false);
+ const search=panel().querySelector('[data-person-label-search]');assert.equal(panel().querySelector('[id$="-galleryLabelSearchLabel"]').getAttribute('for'),search.id);
+ search.value='בשמת';search.dispatchEvent(new search.ownerDocument.defaultView.Event('input',{bubbles:true}));assert.match(extra().textContent,/בשמת 88/);assert.doesNotMatch(extra().textContent,/אלבום פרחוני קהא/);
+ const option=extra().querySelector('input[data-person-refine="labels"]');assert.equal(option.value,basmat);option.checked=true;f.change(option);await flush();f.paint();
+ assert.ok(f.requests.at(-1).includes('photosLabels='+encodeURIComponent(basmat)));assert.equal(extra().hidden,false);assert.equal(panel().querySelector('[data-person-label-search]').value,'בשמת');assert.equal(extra().querySelector('input[type=checkbox]').hasAttribute('checked'),true);
+ assert.equal(root.querySelector('[data-person-filter-panel="videos"] .gallery-more-labels').hidden,true);
+ panel().querySelector('[data-person-reset]').click();await flush();f.paint();assert.equal(extra().hidden,true);assert.equal(panel().querySelector('[data-person-label-search]').value,'');assert.equal(extra().querySelector('input[type=checkbox]').hasAttribute('checked'),false);
+});
 
 test('phone profile albums request ten items while the shared gallery keeps its existing sizes',async()=>{
  const f=await fixture(false,{phone:true});

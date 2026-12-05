@@ -4,7 +4,7 @@
   const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const ui={},chevron='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
   let helpers;
-  const keyState=key=>ui[key]||=( {open:false,expanded:new Set(),search:'',columns:3} );
+  const keyState=key=>ui[key]||=( {open:false,expanded:new Set(),search:'',labelSearch:'',moreLabels:false,columns:3} );
   const options=key=>window.FamilyPeople.galleryOptions(key);
   function defaults(){return Object.fromEntries(['photos','videos'].flatMap(key=>[[key+'Size',10],[key+'Sort','random'],[key+'Seed',Math.floor(Math.random()*0x100000000)]]));}
   function pager(key,album){
@@ -31,9 +31,12 @@
     template.id=prefix+'panel';template.hidden=!keyState(key).open;template.classList.add('person-gallery-filter');template.dataset.personFilterPanel=key;
     template.setAttribute('aria-label',tr('סינון האלבום האישי','Filter personal album'));
     for(const node of template.querySelectorAll('[id]'))node.id=prefix+node.id;
-    for(const node of template.querySelectorAll('[for]'))node.htmlFor=prefix+node.htmlFor;
+    for(const node of template.querySelectorAll('[for]'))node.setAttribute('for',prefix+node.getAttribute('for'));
+    for(const node of template.querySelectorAll('[aria-controls]'))node.setAttribute('aria-controls',prefix+node.getAttribute('aria-controls'));
     for(const node of template.querySelectorAll('details')){node.name=prefix+'choices';node.dataset.personDetails=node.id;node.open=keyState(key).expanded.has(node.id);}
     const search=template.querySelector('input[type=search]');search.setAttribute('value',keyState(key).search);search.dataset.personSearch=key;
+    const labelSearch=template.querySelector('#'+prefix+'galleryLabelSearch');labelSearch.setAttribute('value',keyState(key).labelSearch);labelSearch.dataset.personLabelSearch=key;
+    const more=template.querySelector('#'+prefix+'galleryMoreLabelsToggle');more.dataset.personMoreLabels=key;more.setAttribute('aria-expanded',String(keyState(key).moreLabels));template.querySelector('#'+prefix+'galleryMoreLabels').hidden=!keyState(key).moreLabels;
     const reset=template.querySelector('.gallery-filter-reset');reset.dataset.personReset=key;reset.hidden=!['person','unit','labels'].some(field=>options(key)[field]);
     return template.outerHTML;
   }
@@ -58,7 +61,11 @@
       const items=family.familyOptions(data,generation).map(unit=>({id:unit.id,label:family.familyLabel(data,unit,p=>I.personName(p),I.isEnglish)})).sort((a,b)=>a.label.localeCompare(b.label,I.locale));
       checkboxes(node('galleryFamily'+generation),items,units,'unit');const count=items.filter(item=>units.has(item.id)).length;node('galleryFamily'+generation+'ChoiceCount').textContent=count?'('+count+')':'';
     }
-    checkboxes(node('galleryLabelFilter'),labels.photoLabelOptions([...tags]).map(label=>({id:label.id,label:labels.photoLabelName(label,I.isEnglish)})),tags,'labels');node('galleryLabelChoiceCount').textContent=tags.size?'('+tags.size+')':'';
+    const catalog=labels.photoLabelOptions([...tags]),custom=catalog.filter(label=>label.id.startsWith('custom:')),labelSearch=normalize(keyState(key).labelSearch).trim(),items=values=>values.map(label=>({id:label.id,label:labels.photoLabelName(label,I.isEnglish)}));
+    checkboxes(node('galleryLabelFilter'),items(catalog.filter(label=>!label.id.startsWith('custom:'))),tags,'labels');
+    checkboxes(node('galleryMoreLabelFilter'),items(custom.filter(label=>!labelSearch||normalize(labels.photoLabelName(label,I.isEnglish)).includes(labelSearch)).sort((a,b)=>labels.photoLabelName(a,I.isEnglish).localeCompare(labels.photoLabelName(b,I.isEnglish),I.locale))),tags,'labels');
+    node('galleryMoreLabelsToggle').textContent=tr('תגיות נוספות','More labels')+(custom.length?' ('+custom.length+')':'');node('galleryMoreLabelsToggle').setAttribute('aria-expanded',String(keyState(key).moreLabels));node('galleryMoreLabels').hidden=!keyState(key).moreLabels;
+    node('galleryLabelChoiceCount').textContent=tags.size?'('+tags.size+')':'';
   }
   async function prepareFilters(){
     helpers||=await Promise.all([import('./gallery-family.mjs?v=2'),import('./photo-labels-catalog.mjs?v=2')]);
@@ -68,7 +75,7 @@
   function applyColumns(root){root.querySelector('[data-person-grid="photos"]')?.style.setProperty('--person-photo-columns',String(keyState('photos').columns));}
   function preserve(root,html){
     const grids=new Map([...root.querySelectorAll('[data-person-grid]')].map(grid=>[grid.dataset.personOwner+':'+grid.dataset.personGrid,grid]));
-    const active=document.activeElement,focus=active?.dataset.personSearch,selection=focus?[active.selectionStart,active.selectionEnd]:null;
+    const active=document.activeElement,focus=active?.dataset.personSearch||active?.dataset.personLabelSearch,focusField=active?.dataset.personLabelSearch?'data-person-label-search':'data-person-search',selection=focus?[active.selectionStart,active.selectionEnd]:null;
     root.innerHTML=html;
     for(const next of root.querySelectorAll('[data-person-grid]')){
       const grid=grids.get(next.dataset.personOwner+':'+next.dataset.personGrid);if(!grid)continue;
@@ -78,16 +85,17 @@
     }
     applyColumns(root);
     for(const key of ['photos','videos'])if(keyState(key).open)fill(key);
-    if(focus){const input=root.querySelector('[data-person-search="'+focus+'"]');if(input){input.focus({preventScroll:true});if(selection)input.setSelectionRange?.(...selection);}}
+    if(focus){const input=root.querySelector('['+focusField+'="'+focus+'"]');if(input){input.focus({preventScroll:true});if(selection)input.setSelectionRange?.(...selection);}}
     window.FamilyVideoPreviews?.watch(root);window.FamilyMediaSelection?.refresh();
   }
   function init(){
     const root=$('personPageContent');
     root.addEventListener('click',event=>{
       const toggle=event.target.closest('[data-person-filter-toggle]');if(toggle){const key=toggle.dataset.personFilterToggle;keyState(key).open=!keyState(key).open;window.FamilyPeople.render();if(keyState(key).open)prepareFilters().catch(error=>window.FamilyApp.toast(error.message));}
-      const reset=event.target.closest('[data-person-reset]');if(reset)window.FamilyPeople.refineAlbum(reset.dataset.personReset,{person:'',unit:'',labels:''});
+      const more=event.target.closest('[data-person-more-labels]');if(more){const key=more.dataset.personMoreLabels;keyState(key).moreLabels=!keyState(key).moreLabels;fill(key);if(keyState(key).moreLabels)$('personGallery-'+key+'-galleryLabelSearch').focus();}
+      const reset=event.target.closest('[data-person-reset]');if(reset){const state=keyState(reset.dataset.personReset);state.labelSearch='';state.moreLabels=false;window.FamilyPeople.refineAlbum(reset.dataset.personReset,{person:'',unit:'',labels:''});}
     });
-    root.addEventListener('input',event=>{const key=event.target.dataset.personSearch;if(key){keyState(key).search=event.target.value;fill(key);}});
+    root.addEventListener('input',event=>{const key=event.target.dataset.personSearch||event.target.dataset.personLabelSearch;if(key){keyState(key)[event.target.dataset.personLabelSearch?'labelSearch':'search']=event.target.value;fill(key);}});
     root.addEventListener('toggle',event=>{const details=event.target;if(!details.dataset.personDetails)return;const key=details.closest('[data-person-filter-panel]').dataset.personFilterPanel;keyState(key).expanded[details.open?'add':'delete'](details.id);},true);
     root.addEventListener('change',event=>{
       const node=event.target,key=node.dataset.personSize||node.dataset.personSort;
